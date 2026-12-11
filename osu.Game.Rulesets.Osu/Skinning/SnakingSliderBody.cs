@@ -83,7 +83,7 @@ namespace osu.Game.Rulesets.Osu.Skinning
             double start = 0;
             double end = SnakingIn.Value ? Math.Clamp((Time.Current - (slider.StartTime - slider.TimePreempt)) / (slider.TimePreempt / 3), 0, 1) : 1;
 
-            if (span >= slider.SpanCount() - 1)
+            if (!slider.ClassicHiddenSliders && span >= slider.SpanCount() - 1)
             {
                 if (Math.Min(span, slider.SpanCount() - 1) % 2 == 1)
                 {

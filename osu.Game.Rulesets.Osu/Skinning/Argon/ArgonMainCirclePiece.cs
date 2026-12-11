@@ -53,7 +53,7 @@ namespace osu.Game.Rulesets.Osu.Skinning.Argon
         [Resolved]
         private DrawableHitObject drawableObject { get; set; } = null!;
 
-        public ArgonMainCirclePiece(bool withOuterFill)
+        public ArgonMainCirclePiece(bool withOuterFill, bool hasNumber = true)
         {
             Size = circle_size;
 
@@ -106,6 +106,7 @@ namespace osu.Game.Rulesets.Osu.Skinning.Argon
                     Origin = Anchor.Centre,
                     Y = -2,
                     Text = @"1",
+                    Alpha = hasNumber ? 1 : 0,
                 },
                 flash = new FlashPiece(),
                 border = new RingPiece(BORDER_THICKNESS),
@@ -157,6 +158,20 @@ namespace osu.Game.Rulesets.Osu.Skinning.Argon
 
         private void updateStateTransforms(DrawableHitObject drawableHitObject, ArmedState state)
         {
+            if (drawableObject is DrawableSlider)
+                return;
+
+            if (drawableHitObject is DrawableSliderHead { ClassicHiddenSliders: true })
+            {
+                if (state != ArmedState.Idle)
+                {
+                    using (BeginAbsoluteSequence(drawableObject.HitStateUpdateTime))
+                        number.FadeOut(state == ArmedState.Hit ? 75 : 100);
+                }
+
+                return;
+            }
+
             using (BeginAbsoluteSequence(drawableObject.HitStateUpdateTime))
             {
                 switch (state)

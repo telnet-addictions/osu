@@ -40,12 +40,17 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
         public SkinnableDrawable Body { get; private set; }
 
         private ShakeContainer shakeContainer;
+        private Container classicSliderEndContainer;
+
+        [CanBeNull]
+        internal SkinnableDrawable ClassicSliderEnd { get; private set; }
 
         protected override IEnumerable<Drawable> DimmablePieces => new Drawable[]
         {
             // HeadCircle should not be added to this list, as it handles dimming itself
             TailCircle,
             repeatContainer,
+            classicSliderEndContainer,
             Body,
         };
 
@@ -69,6 +74,7 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
         private Container<DrawableSliderTail> tailContainer;
         private Container<DrawableSliderTick> tickContainer;
         private Container<DrawableSliderRepeat> repeatContainer;
+        private Drawable repeatProxy;
         private PausableSkinnableSound slidingSample;
 
         private readonly LayoutValue relativeAnchorPositionLayout;
@@ -109,6 +115,7 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
                         Body = new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.SliderBody), _ => new DefaultSliderBody(), confineMode: ConfineMode.NoScaling),
                         // proxied here so that the tail is drawn under repeats/ticks - legacy skins rely on this
                         tailContainer.CreateProxy(),
+                        classicSliderEndContainer = new Container { RelativeSizeAxes = Axes.Both },
                         tickContainer = new Container<DrawableSliderTick> { RelativeSizeAxes = Axes.Both },
                         repeatContainer = new Container<DrawableSliderRepeat> { RelativeSizeAxes = Axes.Both },
                         // actual tail container is placed here to ensure that tail hitobjects are processed after ticks/repeats.
@@ -147,6 +154,29 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             // Ensure that the version will change after the upcoming BindTo().
             pathVersion.Value = int.MaxValue;
             PathVersion.BindTo(HitObject.Path.Version);
+
+            if (HitObject.ClassicHiddenSliders && HitObject.RepeatCount > 0)
+                repeatProxy ??= repeatContainer.CreateProxy();
+
+            if (repeatProxy != null)
+            {
+                if (HitObject.ClassicHiddenSliders)
+                    OverlayElementContainer.Add(repeatProxy);
+                else
+                    shakeContainer.Add(repeatProxy);
+            }
+
+            classicSliderEndContainer.Alpha = HitObject.ClassicHiddenSliders ? 1 : 0;
+            if (HitObject.ClassicHiddenSliders && ClassicSliderEnd == null)
+            {
+                classicSliderEndContainer.Child = ClassicSliderEnd = new SkinnableDrawable(
+                    new OsuSkinComponentLookup(OsuSkinComponents.ClassicSliderEnd), _ => new MainCirclePiece(false))
+                {
+                    RelativeSizeAxes = Axes.None,
+                    Size = OsuHitObject.OBJECT_DIMENSIONS,
+                    Origin = Anchor.Centre,
+                };
+            }
         }
 
         public override void Shake() => shakeContainer.Shake();
@@ -209,6 +239,9 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             repeatContainer.Clear(false);
             tickContainer.Clear(false);
 
+            if (repeatProxy?.Parent == shakeContainer)
+                shakeContainer.Remove(repeatProxy, false);
+
             OverlayElementContainer.Clear(false);
         }
 
@@ -267,6 +300,12 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             Ball.UpdateProgress(completionProgress);
             SliderBody?.UpdateProgress(HeadCircle.IsHit ? completionProgress : 0);
 
+            if (HitObject.ClassicHiddenSliders)
+            {
+                ClassicSliderEnd.Position = HitObject.Path.PositionAt(SliderBody?.SnakedEnd ?? 1);
+                ClassicSliderEnd.Scale = new Vector2(HitObject.Scale);
+            }
+
             foreach (DrawableSliderRepeat repeat in repeatContainer)
                 repeat.UpdateSnakingPosition(HitObject.Path.PositionAt(SliderBody?.SnakedStart ?? 0), HitObject.Path.PositionAt(SliderBody?.SnakedEnd ?? 0));
 
@@ -279,6 +318,8 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
                 foreach (var obj in NestedHitObjects)
                     obj.RelativeAnchorPosition = pos;
                 Ball.RelativeAnchorPosition = pos;
+                if (ClassicSliderEnd != null)
+                    ClassicSliderEnd.RelativeAnchorPosition = pos;
 
                 relativeAnchorPositionLayout.Validate();
             }
@@ -338,6 +379,9 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             base.UpdateInitialTransforms();
 
             Body.FadeInFromZero(HitObject.TimeFadeIn);
+
+            if (HitObject.ClassicHiddenSliders)
+                ClassicSliderEnd.FadeInFromZero(HitObject.TimeFadeIn);
         }
 
         protected override void UpdateStartTimeStateTransforms()
@@ -351,6 +395,14 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
         protected override void UpdateHitStateTransforms(ArmedState state)
         {
             base.UpdateHitStateTransforms(state);
+
+            if (HitObject.ClassicHiddenSliders)
+            {
+                if (state != ArmedState.Idle)
+                    this.FadeOut().Expire();
+
+                return;
+            }
 
             const float fade_out_time = 240;
 

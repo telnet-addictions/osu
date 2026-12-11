@@ -23,6 +23,24 @@ namespace osu.Game.Rulesets.Osu.Mods
         [SettingSource("Only fade approach circles", "The main object body will not fade when enabled.")]
         public Bindable<bool> OnlyFadeApproachCircles { get; } = new BindableBool();
 
+        [SettingSource("Classic hidden sliders", "Keep slider bodies and end circles visible until the slider ends.")]
+        public Bindable<bool> ClassicHiddenSliders { get; } = new BindableBool();
+
+        public OsuModHidden()
+        {
+            ClassicHiddenSliders.BindValueChanged(sliders =>
+            {
+                if (sliders.NewValue)
+                    OnlyFadeApproachCircles.Value = false;
+            });
+
+            OnlyFadeApproachCircles.BindValueChanged(approachCircles =>
+            {
+                if (approachCircles.NewValue)
+                    ClassicHiddenSliders.Value = false;
+            });
+        }
+
         public override LocalisableString Description => @"Play with no approach circles and fading circles/sliders.";
 
         public override Type[] IncompatibleMods => new[] { typeof(IRequiresApproachCircles), typeof(OsuModSpinIn), typeof(OsuModDepth), typeof(OsuModFreezeFrame) };
@@ -37,7 +55,22 @@ namespace osu.Game.Rulesets.Osu.Mods
             base.ApplyToBeatmap(beatmap);
 
             foreach (var obj in beatmap.HitObjects.OfType<OsuHitObject>())
+            {
+                if (obj is Slider slider)
+                {
+                    slider.ClassicHiddenSliders = ClassicHiddenSliders.Value;
+
+                    if (slider.ClassicHiddenSliders)
+                    {
+                        foreach (var tick in slider.NestedHitObjects.OfType<SliderTick>())
+                            tick.TimePreempt = tick.StartTime - tick.SpanStartTime + (tick.SpanIndex == 0 ? slider.TimePreempt : 0);
+
+                        continue;
+                    }
+                }
+
                 applyFadeInAdjustment(obj);
+            }
 
             static void applyFadeInAdjustment(OsuHitObject osuObject)
             {
@@ -85,6 +118,9 @@ namespace osu.Game.Rulesets.Osu.Mods
             }
 
             if (OnlyFadeApproachCircles.Value)
+                return;
+
+            if (ClassicHiddenSliders.Value && hitObject is Slider or SliderHeadCircle or SliderEndCircle or SliderTick)
                 return;
 
             switch (drawableObject)

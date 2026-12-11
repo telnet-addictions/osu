@@ -87,7 +87,10 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
         {
             base.UpdateInitialTransforms();
 
-            ApplyRepeatFadeIn(CirclePiece, HitObject.TimeFadeIn);
+            if (Slider?.ClassicHiddenSliders == true)
+                CirclePiece.Hide();
+            else
+                ApplyRepeatFadeIn(CirclePiece, HitObject.TimeFadeIn);
             ApplyRepeatFadeIn(Arrow, 150);
         }
 

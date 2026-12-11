@@ -48,6 +48,9 @@ namespace osu.Game.Rulesets.Osu.Skinning.Argon
                         case OsuSkinComponents.HitCircle:
                             return new ArgonMainCirclePiece(true);
 
+                        case OsuSkinComponents.ClassicSliderEnd:
+                            return new ArgonMainCirclePiece(false, false);
+
                         case OsuSkinComponents.SliderHeadHitCircle:
                             return new ArgonMainCirclePiece(false);
 

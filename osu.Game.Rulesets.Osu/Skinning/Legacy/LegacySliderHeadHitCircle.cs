@@ -38,8 +38,11 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
             Debug.Assert(proxiedOverlayLayer.Parent == null);
 
             // see logic in LegacyReverseArrow.
-            (drawableObject as DrawableSliderHead)?.DrawableSlider
-                                                  .OverlayElementContainer.Add(proxiedOverlayLayer.With(d => d.Depth = float.MinValue));
+            if (drawableObject is DrawableSliderHead head)
+            {
+                proxiedOverlayLayer.Depth = head.ClassicHiddenSliders ? float.MaxValue : float.MinValue;
+                head.DrawableSlider.OverlayElementContainer.Add(proxiedOverlayLayer);
+            }
         }
 
         protected override void Dispose(bool isDisposing)

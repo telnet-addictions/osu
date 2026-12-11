@@ -5,6 +5,8 @@
 
 using System.Diagnostics;
 using osu.Framework.Bindables;
+using osu.Framework.Graphics;
+using osu.Game.Rulesets.Objects.Drawables;
 using osu.Game.Rulesets.Osu.UI;
 using osu.Game.Rulesets.Scoring;
 
@@ -48,6 +50,25 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             pathVersion.BindTo(DrawableSlider.PathVersion);
 
             CheckHittable = (d, t, r) => DrawableSlider.CheckHittable?.Invoke(d, t, r) ?? ClickAction.Hit;
+        }
+
+        internal bool ClassicHiddenSliders => DrawableSlider?.HitObject?.ClassicHiddenSliders == true;
+
+        protected override void UpdateHitStateTransforms(ArmedState state)
+        {
+            if (!ClassicHiddenSliders)
+            {
+                base.UpdateHitStateTransforms(state);
+                return;
+            }
+
+            if (state == ArmedState.Idle)
+                HitArea.Reset();
+            else
+            {
+                ApproachCircle.Hide();
+                LifetimeEnd = DrawableSlider.HitObject.EndTime;
+            }
         }
 
         protected override void CheckForResult(bool userTriggered, double timeOffset)

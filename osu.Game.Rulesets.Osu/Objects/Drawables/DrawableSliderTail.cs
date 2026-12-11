@@ -88,7 +88,10 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
         {
             base.UpdateInitialTransforms();
 
-            ApplyRepeatFadeIn(CirclePiece, HitObject.TimeFadeIn);
+            if (Slider?.ClassicHiddenSliders == true)
+                CirclePiece!.Hide();
+            else
+                ApplyRepeatFadeIn(CirclePiece, HitObject.TimeFadeIn);
         }
 
         protected override void UpdateHitStateTransforms(ArmedState state)

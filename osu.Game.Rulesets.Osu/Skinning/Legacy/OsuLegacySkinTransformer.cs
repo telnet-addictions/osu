@@ -197,6 +197,9 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
 
                             return null;
 
+                        case OsuSkinComponents.ClassicSliderEnd:
+                            return hasHitCircle.Value ? new LegacyMainCirclePiece("sliderstartcircle", false) : null;
+
                         case OsuSkinComponents.SliderHeadHitCircle:
                             if (hasHitCircle.Value)
                                 return new LegacySliderHeadHitCircle();

@@ -22,7 +22,7 @@ namespace osu.Game.Rulesets.Osu.Skinning.Default
         private readonly NumberPiece number;
         private readonly GlowPiece glow;
 
-        public MainCirclePiece()
+        public MainCirclePiece(bool hasNumber = true)
         {
             Size = OsuHitObject.OBJECT_DIMENSIONS;
 
@@ -33,7 +33,7 @@ namespace osu.Game.Rulesets.Osu.Skinning.Default
             {
                 glow = new GlowPiece(),
                 circle = new CirclePiece(),
-                number = new NumberPiece(),
+                number = new NumberPiece { Alpha = hasNumber ? 1 : 0 },
                 ring = new RingPiece(),
                 flash = new FlashPiece(),
                 explode = new ExplodePiece(),
@@ -74,8 +74,22 @@ namespace osu.Game.Rulesets.Osu.Skinning.Default
 
         private void updateStateTransforms(DrawableHitObject drawableHitObject, ArmedState state)
         {
+            if (drawableObject is DrawableSlider)
+                return;
+
             using (BeginAbsoluteSequence(drawableObject.StateUpdateTime))
                 glow.FadeOut(400);
+
+            if (drawableHitObject is DrawableSliderHead { ClassicHiddenSliders: true })
+            {
+                if (state != ArmedState.Idle)
+                {
+                    using (BeginAbsoluteSequence(drawableObject.HitStateUpdateTime))
+                        number.Delay(state == ArmedState.Hit ? 40 : 0).FadeOut(state == ArmedState.Hit ? 0 : 100);
+                }
+
+                return;
+            }
 
             using (BeginAbsoluteSequence(drawableObject.HitStateUpdateTime))
             {

@@ -81,6 +81,14 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
         {
             base.UpdateHitStateTransforms(state);
 
+            if (DrawableSlider?.HitObject?.ClassicHiddenSliders == true)
+            {
+                if (state != ArmedState.Idle)
+                    this.FadeOut();
+
+                return;
+            }
+
             switch (state)
             {
                 case ArmedState.Idle:

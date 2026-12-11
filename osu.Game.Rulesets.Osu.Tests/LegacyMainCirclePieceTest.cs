@@ -101,6 +101,40 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddAssert("check overlay sprite", () => piece.OverlaySprite?.Texture?.AssetName == expectedOverlay);
         }
 
+        [TestCase(true, "sliderstartcircle")]
+        [TestCase(false, "hitcircle")]
+        public void TestClassicSliderEndUsesHeadTextures(bool hasSliderStartCircle, string circleTexture)
+        {
+            AddStep("load classic slider end", () =>
+            {
+                var skin = new Mock<ISkinSource>();
+                string[] textures = hasSliderStartCircle
+                    ? ["hitcircle", "hitcircleoverlay", "sliderendcircle", "sliderendcircleoverlay", "sliderstartcircle", "sliderstartcircleoverlay"]
+                    : ["hitcircle", "hitcircleoverlay", "sliderendcircle", "sliderendcircleoverlay"];
+
+                skin.Setup(s => s.GetTexture(It.IsAny<string>())).CallBase();
+                skin.Setup(s => s.GetTexture(It.IsIn(textures), It.IsAny<WrapMode>(), It.IsAny<WrapMode>()))
+                    .Returns((string textureName, WrapMode _, WrapMode _) =>
+                    {
+                        var texture = renderer.CreateTexture(1, 1);
+                        texture.AssetName = textureName;
+                        return texture;
+                    });
+
+                var transformer = new OsuLegacySkinTransformer(skin.Object);
+                Child = new DependencyProvidingContainer
+                {
+                    CachedDependencies = new (Type, object)[] { (typeof(ISkinSource), skin.Object) },
+                    Child = transformer.GetDrawableComponent(new OsuSkinComponentLookup(OsuSkinComponents.ClassicSliderEnd))!,
+                };
+            });
+
+            AddAssert("use head circle and overlay", () => this.ChildrenOfType<Sprite>()
+                .Select(sprite => sprite.Texture?.AssetName)
+                .Where(texture => !string.IsNullOrEmpty(texture))
+                .ToHashSet().SetEquals([circleTexture, circleTexture + "overlay"]));
+        }
+
         private partial class TestLegacyMainCirclePiece : LegacyMainCirclePiece
         {
             public new Sprite? CircleSprite => base.CircleSprite.ChildrenOfType<Sprite>().Where(s => !string.IsNullOrEmpty(s.Texture?.AssetName)).DistinctBy(s => s.Texture.AssetName).SingleOrDefault();

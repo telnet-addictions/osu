@@ -163,6 +163,9 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
 
         private void updateStateTransforms(DrawableHitObject drawableHitObject, ArmedState state)
         {
+            if (drawableObject is DrawableSlider)
+                return;
+
             const double legacy_fade_duration = 240;
 
             using (BeginAbsoluteSequence(drawableObject.AsNonNull().HitStateUpdateTime))
@@ -170,11 +173,14 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
                 switch (state)
                 {
                     case ArmedState.Hit:
-                        CircleSprite.FadeOut(legacy_fade_duration);
-                        CircleSprite.ScaleTo(1.4f, legacy_fade_duration, Easing.Out);
+                        if (drawableHitObject is not DrawableSliderHead { ClassicHiddenSliders: true })
+                        {
+                            CircleSprite.FadeOut(legacy_fade_duration);
+                            CircleSprite.ScaleTo(1.4f, legacy_fade_duration, Easing.Out);
 
-                        OverlaySprite.FadeOut(legacy_fade_duration);
-                        OverlaySprite.ScaleTo(1.4f, legacy_fade_duration, Easing.Out);
+                            OverlaySprite.FadeOut(legacy_fade_duration);
+                            OverlaySprite.ScaleTo(1.4f, legacy_fade_duration, Easing.Out);
+                        }
 
                         if (hasNumber)
                         {
@@ -187,7 +193,7 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
                                 // if the new hit animation setting is disabled, the fade is bypassed here to avoid users abusing this to achieve "even better" results.
                                 // note that this means the number fades slightly slower than other components when hit animations are off.
                                 // in practice, the fade is so short this is not perceivable.
-                                if (osuConfig?.Get<bool>(OsuRulesetSetting.HitAnimations) != false)
+                                if (osuConfig?.Get<bool>(OsuRulesetSetting.HitAnimations) != false || drawableHitObject is DrawableSliderHead { ClassicHiddenSliders: true })
                                     hitCircleText.FadeOut(legacy_fade_duration / 4);
                             }
                             else
@@ -198,6 +204,10 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
                             }
                         }
 
+                        break;
+
+                    case ArmedState.Miss when hasNumber && drawableHitObject is DrawableSliderHead { ClassicHiddenSliders: true }:
+                        hitCircleText.FadeOut(100);
                         break;
                 }
             }
